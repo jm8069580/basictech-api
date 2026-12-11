@@ -6,6 +6,8 @@ export interface ProductDto {
   slug: string;
   brand: string;
   category: string;
+  categoryId: string;
+  brandId: string;
   price: number;
   originalPrice?: number;
   images: string[];
@@ -38,6 +40,8 @@ export function transformProduct(product: ProductWithRelations): ProductDto {
     slug: product.slug,
     brand: product.brand.name,
     category: product.category.slug,
+    categoryId: product.categoryId,
+    brandId: product.brandId,
     price: Number(product.price),
     originalPrice: product.comparePrice
       ? Number(product.comparePrice)

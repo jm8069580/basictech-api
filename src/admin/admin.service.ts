@@ -52,6 +52,7 @@ export interface AdminOrderDto {
   discount: number;
   total: number;
   paymentMethod: string;
+  stripeSessionId: string | null;
   shippingAddress: {
     name: string;
     address: string;
@@ -185,6 +186,7 @@ export class AdminService {
         discount: Number(order.discount),
         total: Number(order.total),
         paymentMethod: order.paymentMethod,
+        stripeSessionId: order.stripeSessionId,
         shippingAddress: {
           name: order.address.name,
           address: order.address.address,

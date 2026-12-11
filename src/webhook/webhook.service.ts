@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import Stripe from 'stripe';
+import { EmailService } from '../email/email.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { StoreConfigService } from '../config/store-config.service';
 
@@ -12,6 +13,7 @@ export class WebhookService {
     private readonly prisma: PrismaService,
     private readonly config: ConfigService,
     private readonly storeConfig: StoreConfigService,
+    private readonly email: EmailService,
   ) {
     this.stripe = new Stripe(
       this.config.get<string>('STRIPE_SECRET_KEY') ?? 'sk_test_placeholder',
@@ -125,6 +127,28 @@ export class WebhookService {
       }
 
       console.log('Order created:', order.orderNumber);
+
+      try {
+        const settings = await this.storeConfig.getAll();
+        await this.email.sendOrderConfirmation({
+          orderNumber: order.orderNumber,
+          customerName: user.name,
+          customerEmail: user.email,
+          total,
+          currency: settings.currency,
+          items: items.map((item) => {
+            const product = products.find((p) => p.id === item.id);
+            return {
+              name: product?.name || 'Producto',
+              quantity: item.qty,
+              price: Number(product?.price ?? 0),
+            };
+          }),
+          shippingAddress: `${address.address}, ${address.city}, ${address.state} ${address.zipCode}`,
+        });
+      } catch (emailError) {
+        console.error('Error sending order confirmation email:', emailError);
+      }
     } catch (error) {
       console.error('Error processing order:', error);
     }

@@ -8,6 +8,8 @@ import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import { User } from '@prisma/client';
 import * as bcrypt from 'bcryptjs';
+import { createHash } from 'crypto';
+import { EmailService } from '../email/email.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuthService } from './auth.service';
 
@@ -38,7 +40,13 @@ describe('AuthService', () => {
     user: {
       findUnique: jest.fn(),
       create: jest.fn(),
+      update: jest.fn(),
     },
+  };
+
+  const mockEmail = {
+    sendWelcome: jest.fn().mockResolvedValue(undefined),
+    sendPasswordReset: jest.fn().mockResolvedValue(undefined),
   };
 
   const mockJwt = {
@@ -52,6 +60,7 @@ describe('AuthService', () => {
         JWT_SECRET: 'test-secret',
         JWT_EXPIRES_IN: '15m',
         JWT_REFRESH_EXPIRES_IN: '7d',
+        APP_URL: 'http://localhost:3000',
       };
       return map[key];
     }),
@@ -66,6 +75,7 @@ describe('AuthService', () => {
         { provide: PrismaService, useValue: mockPrisma },
         { provide: JwtService, useValue: mockJwt },
         { provide: ConfigService, useValue: mockConfig },
+        { provide: EmailService, useValue: mockEmail },
       ],
     }).compile();
 
@@ -96,6 +106,10 @@ describe('AuthService', () => {
       expect(result.refreshToken).toBe('signed-token');
       expect(result.user.email).toBe('juan@example.com');
       expect(result.user).not.toHaveProperty('password');
+      expect(mockEmail.sendWelcome).toHaveBeenCalledWith({
+        name: 'Juan Perez',
+        email: 'juan@example.com',
+      });
     });
 
     it('deberia lanzar ConflictException si el email ya existe', async () => {
@@ -211,6 +225,141 @@ describe('AuthService', () => {
       await expect(service.me('missing')).rejects.toThrow(
         UnauthorizedException,
       );
+    });
+  });
+
+  describe('forgotPassword', () => {
+    it('deberia enviar el enlace de restablecimiento si el usuario existe', async () => {
+      mockPrisma.user.findUnique.mockResolvedValue(mockUser);
+
+      const result = await service.forgotPassword({
+        email: 'juan@example.com',
+      });
+
+      expect(mockJwt.sign).toHaveBeenCalledWith(
+        expect.objectContaining({ sub: 'user-1', type: 'reset' }),
+        expect.objectContaining({ expiresIn: '1h' }),
+      );
+      expect(mockEmail.sendPasswordReset).toHaveBeenCalledWith(
+        'juan@example.com',
+        expect.stringContaining('/reset-password?token=signed-token'),
+      );
+      expect(result.message).toContain('restablecer');
+    });
+
+    it('no deberia revelar si el email no existe', async () => {
+      mockPrisma.user.findUnique.mockResolvedValue(null);
+
+      const result = await service.forgotPassword({
+        email: 'nadie@example.com',
+      });
+
+      expect(mockJwt.sign).not.toHaveBeenCalled();
+      expect(mockEmail.sendPasswordReset).not.toHaveBeenCalled();
+      expect(result.message).toContain('restablecer');
+    });
+  });
+
+  describe('resetPassword', () => {
+    const fingerprint = createHash('sha256')
+      .update('hashed-password')
+      .digest('hex')
+      .slice(0, 16);
+
+    it('deberia actualizar la contrasena con un token valido', async () => {
+      mockJwt.verify.mockReturnValue({
+        sub: 'user-1',
+        email: 'juan@example.com',
+        role: 'CUSTOMER',
+        type: 'reset',
+        pwd: fingerprint,
+      });
+      mockPrisma.user.findUnique.mockResolvedValue(mockUser);
+      bcryptMock.hash.mockResolvedValue('new-hash' as never);
+      mockPrisma.user.update.mockResolvedValue(mockUser);
+
+      const result = await service.resetPassword({
+        token: 'valid-reset-token',
+        newPassword: 'nueva123',
+      });
+
+      expect(mockPrisma.user.update).toHaveBeenCalledWith({
+        where: { id: 'user-1' },
+        data: { password: 'new-hash' },
+      });
+      expect(result.message).toContain('actualizada');
+    });
+
+    it('deberia rechazar un token que no es de restablecimiento', async () => {
+      mockJwt.verify.mockReturnValue({
+        sub: 'user-1',
+        email: 'juan@example.com',
+        role: 'CUSTOMER',
+        type: 'access',
+      });
+
+      await expect(
+        service.resetPassword({
+          token: 'access-token',
+          newPassword: 'nueva123',
+        }),
+      ).rejects.toThrow(UnauthorizedException);
+    });
+
+    it('deberia rechazar un token ya usado (fingerprint distinto)', async () => {
+      mockJwt.verify.mockReturnValue({
+        sub: 'user-1',
+        email: 'juan@example.com',
+        role: 'CUSTOMER',
+        type: 'reset',
+        pwd: 'stale-fingerprint',
+      });
+      mockPrisma.user.findUnique.mockResolvedValue(mockUser);
+
+      await expect(
+        service.resetPassword({
+          token: 'used-token',
+          newPassword: 'nueva123',
+        }),
+      ).rejects.toThrow(UnauthorizedException);
+      expect(mockPrisma.user.update).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('changePassword', () => {
+    it('deberia cambiar la contrasena si la actual coincide', async () => {
+      mockPrisma.user.findUnique.mockResolvedValue(mockUser);
+      bcryptMock.compare.mockResolvedValue(true as never);
+      bcryptMock.hash.mockResolvedValue('new-hash' as never);
+      mockPrisma.user.update.mockResolvedValue(mockUser);
+
+      const result = await service.changePassword('user-1', {
+        currentPassword: 'secret123',
+        newPassword: 'nueva123',
+      });
+
+      expect(bcryptMock.compare).toHaveBeenCalledWith(
+        'secret123',
+        'hashed-password',
+      );
+      expect(mockPrisma.user.update).toHaveBeenCalledWith({
+        where: { id: 'user-1' },
+        data: { password: 'new-hash' },
+      });
+      expect(result.message).toContain('actualizada');
+    });
+
+    it('deberia rechazar si la contrasena actual no coincide', async () => {
+      mockPrisma.user.findUnique.mockResolvedValue(mockUser);
+      bcryptMock.compare.mockResolvedValue(false as never);
+
+      await expect(
+        service.changePassword('user-1', {
+          currentPassword: 'wrong',
+          newPassword: 'nueva123',
+        }),
+      ).rejects.toThrow(UnauthorizedException);
+      expect(mockPrisma.user.update).not.toHaveBeenCalled();
     });
   });
 });

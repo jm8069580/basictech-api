@@ -119,7 +119,8 @@ export class OrdersService {
       where: { id },
       data: {
         status: dto.status.toUpperCase() as OrderStatus,
-        notes: dto.notes ?? null,
+        // undefined = no tocar las notas existentes (Prisma ignora el campo)
+        notes: dto.notes,
       },
     });
 

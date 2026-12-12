@@ -36,7 +36,7 @@ export default tseslint.config(
   {
     // Los mocks de Jest son `any` por naturaleza; inspeccionar
     // mock.calls y usar expect.anything() en tests es inevitable.
-    files: ['**/*.spec.ts'],
+    files: ['**/*.spec.ts', '**/*.e2e-spec.ts'],
     rules: {
       '@typescript-eslint/no-unsafe-assignment': 'off',
       '@typescript-eslint/no-unsafe-member-access': 'off',

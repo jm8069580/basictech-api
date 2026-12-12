@@ -92,7 +92,7 @@ Las tarifas de envío se configuran en la tabla `shipping_rates`.
 | `npm run format:check` | Verifica formato Prettier (gate de CI) |
 | `npm run typecheck` | `tsc --noEmit` |
 | `npm test` | Tests unitarios (Jest) |
-| `npm run test:cov` | Jest + cobertura de `**/*.service.ts` con umbral ratchet (30/25/30/20) |
+| `npm run test:cov` | Jest + cobertura de `**/*.service.ts` con umbral ratchet (90 stmt/75 branch/90 func/90 lines) |
 | `npm run test:e2e` | Tests e2e |
 | `npm run db:seed` | Seed de la base de datos (core + profile) |
 | `npm run db:migrate` | Prisma migrate dev |

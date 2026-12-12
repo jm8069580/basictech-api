@@ -86,9 +86,24 @@ npm run start:dev  # http://localhost:3001
 | `npm run start:dev` | Servidor en modo watch |
 | `npm run build` | Compila a `dist/` |
 | `npm run lint` | ESLint con `--fix` |
+| `npm run lint:check` | ESLint sin `--fix` (gate de CI) |
+| `npm run format:check` | Verifica formato Prettier (gate de CI) |
+| `npm run typecheck` | `tsc --noEmit` |
 | `npm test` | Tests unitarios (Jest) |
+| `npm run test:cov` | Jest + cobertura de services con umbral ratchet |
 | `npm run test:e2e` | Tests e2e |
 | `npm run db:seed` | Seed (core + profile según `SEED_PROFILE`) |
+
+## Calidad
+
+- **CI** (`.github/workflows/ci.yml`): en cada push/PR a `master` — `format:check`,
+  `lint:check`, `typecheck`, `test:cov` (umbral de cobertura sobre services) y `build`;
+  job de seguridad con `npm audit` en modo reporte hasta cerrar la fase de seguridad.
+- **Hooks locales** (husky + lint-staged): `pre-commit` formatea/lintea lo staged;
+  `pre-push` corre lint + typecheck + tests.
+- **Dependabot**: dependencias npm y actions, revisión semanal.
+- El plan de calidad completo (criterios ISO/IEC 25010 medibles y fases) vive en el
+  repo `ecommerce`, en `docs/PLAN-CALIDAD.md`.
 
 ## Documentación
 

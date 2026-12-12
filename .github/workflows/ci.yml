@@ -1,0 +1,59 @@
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+    branches: [master]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  DATABASE_URL: postgresql://ci:ci@localhost:5432/basictech_shop_ci
+  JWT_SECRET: ci-only-not-a-real-secret
+  NODE_VERSION: "20"
+
+jobs:
+  quality:
+    name: Calidad (format, lint, typecheck, test, build)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - name: Instalar dependencias
+        run: npm ci
+      - name: Formato (Prettier)
+        run: npm run format:check
+      - name: Lint (sin --fix)
+        run: npm run lint:check
+      - name: Typecheck
+        run: npm run typecheck
+      - name: Tests + cobertura de services (umbral ratchet)
+        run: npm run test:cov
+      - name: Build
+        run: npm run build
+
+  security:
+    name: Seguridad (auditoria de dependencias)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - name: Instalar dependencias
+        run: npm ci
+      # No bloqueante por ahora: hay vulnerabilidades conocidas pendientes
+      # de la fase de seguridad. Pasar a bloqueante al cerrar esa fase.
+      - name: npm audit (solo reporte)
+        continue-on-error: true
+        run: npm audit --audit-level=high

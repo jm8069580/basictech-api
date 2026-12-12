@@ -88,7 +88,11 @@ Las tarifas de envío se configuran en la tabla `shipping_rates`.
 | `npm run start:dev` | Servidor en modo watch (puerto 3001) |
 | `npm run build` | Compila a `dist/` |
 | `npm run lint` | ESLint con `--fix` |
+| `npm run lint:check` | ESLint sin `--fix` (gate de CI) |
+| `npm run format:check` | Verifica formato Prettier (gate de CI) |
+| `npm run typecheck` | `tsc --noEmit` |
 | `npm test` | Tests unitarios (Jest) |
+| `npm run test:cov` | Jest + cobertura de `**/*.service.ts` con umbral ratchet (30/25/30/20) |
 | `npm run test:e2e` | Tests e2e |
 | `npm run db:seed` | Seed de la base de datos (core + profile) |
 | `npm run db:migrate` | Prisma migrate dev |

@@ -24,3 +24,6 @@ yarn-debug.log*
 # IDE
 .idea/
 .vscode/*
+
+# Cobertura de tests (generada por test:cov)
+coverage/

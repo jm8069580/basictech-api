@@ -32,6 +32,14 @@ describe('AuthService', () => {
     avatar: null,
     role: 'CUSTOMER',
     status: 'ACTIVE',
+    emailNotifications: true,
+    promoNotifications: true,
+    productNotifications: false,
+    cartReminders: true,
+    preferredLanguage: 'es',
+    preferredCurrency: 'usd',
+    searchHistory: true,
+    publicProfile: false,
     createdAt: new Date(),
     updatedAt: new Date(),
   };
@@ -41,7 +49,26 @@ describe('AuthService', () => {
       findUnique: jest.fn(),
       create: jest.fn(),
       update: jest.fn(),
+      delete: jest.fn(),
     },
+    address: {
+      findMany: jest.fn(),
+      deleteMany: jest.fn(),
+    },
+    order: {
+      findMany: jest.fn(),
+      deleteMany: jest.fn(),
+    },
+    orderItem: {
+      deleteMany: jest.fn(),
+    },
+    review: {
+      deleteMany: jest.fn(),
+    },
+    wishlistItem: {
+      deleteMany: jest.fn(),
+    },
+    $transaction: jest.fn().mockResolvedValue([]),
   };
 
   const mockEmail = {
@@ -225,6 +252,67 @@ describe('AuthService', () => {
       await expect(service.me('missing')).rejects.toThrow(
         UnauthorizedException,
       );
+    });
+  });
+
+  describe('updatePreferences', () => {
+    it('deberia actualizar y devolver las preferencias', async () => {
+      mockPrisma.user.update.mockResolvedValue({
+        ...mockUser,
+        emailNotifications: false,
+        preferredLanguage: 'en',
+      });
+
+      const result = await service.updatePreferences('user-1', {
+        emailNotifications: false,
+        preferredLanguage: 'en',
+      });
+
+      expect(mockPrisma.user.update).toHaveBeenCalledWith({
+        where: { id: 'user-1' },
+        data: { emailNotifications: false, preferredLanguage: 'en' },
+      });
+      expect(result.emailNotifications).toBe(false);
+      expect(result.preferredLanguage).toBe('en');
+      expect(result.preferredCurrency).toBe('usd');
+    });
+  });
+
+  describe('getOwnData', () => {
+    it('deberia devolver usuario, direcciones y pedidos propios', async () => {
+      mockPrisma.user.findUnique.mockResolvedValue(mockUser);
+      mockPrisma.address.findMany.mockResolvedValue([
+        { id: 'addr-1', address: 'Calle 1' },
+      ]);
+      mockPrisma.order.findMany.mockResolvedValue([]);
+
+      const result = await service.getOwnData('user-1');
+
+      expect(result.user.email).toBe('juan@example.com');
+      expect(result.user).not.toHaveProperty('password');
+      expect(result.addresses).toHaveLength(1);
+      expect(result.orders).toEqual([]);
+    });
+  });
+
+  describe('deleteAccount', () => {
+    it('deberia borrar pedidos, direcciones y el usuario en transaccion', async () => {
+      mockPrisma.user.findUnique.mockResolvedValue(mockUser);
+      mockPrisma.order.findMany.mockResolvedValue([{ id: 'order-1' }]);
+
+      const result = await service.deleteAccount('user-1');
+
+      expect(mockPrisma.orderItem.deleteMany).toHaveBeenCalledWith({
+        where: { orderId: { in: ['order-1'] } },
+      });
+      expect(mockPrisma.order.deleteMany).toHaveBeenCalledWith({
+        where: { userId: 'user-1' },
+      });
+      expect(mockPrisma.user.delete).toHaveBeenCalledWith({
+        where: { id: 'user-1' },
+      });
+      expect(mockPrisma.$transaction).toHaveBeenCalledTimes(1);
+      expect(result.message).toContain('eliminada');
     });
   });
 

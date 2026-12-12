@@ -11,6 +11,7 @@ import { User } from '@prisma/client';
 import * as bcrypt from 'bcryptjs';
 import { createHash } from 'crypto';
 import { EmailService } from '../email/email.service';
+import { ORDER_INCLUDE, transformOrderListItem } from '../orders/transformers';
 import { PrismaService } from '../prisma/prisma.service';
 import { ChangePasswordDto } from './dto/change-password.dto';
 import { ForgotPasswordDto } from './dto/forgot-password.dto';
@@ -18,7 +19,19 @@ import { LoginDto } from './dto/login.dto';
 import { RefreshDto } from './dto/refresh.dto';
 import { RegisterDto } from './dto/register.dto';
 import { ResetPasswordDto } from './dto/reset-password.dto';
+import { UpdatePreferencesDto } from './dto/update-preferences.dto';
 import { JwtPayload } from './interfaces/jwt-payload.interface';
+
+export interface UserPreferences {
+  emailNotifications: boolean;
+  promoNotifications: boolean;
+  productNotifications: boolean;
+  cartReminders: boolean;
+  preferredLanguage: string;
+  preferredCurrency: string;
+  searchHistory: boolean;
+  publicProfile: boolean;
+}
 
 export interface PublicUser {
   id: string;
@@ -28,6 +41,7 @@ export interface PublicUser {
   avatar: string | null;
   role: string;
   status: string;
+  preferences: UserPreferences;
 }
 
 export interface AuthTokens {
@@ -136,6 +150,92 @@ export class AuthService {
     }
 
     return this.toPublicUser(user);
+  }
+
+  async updatePreferences(
+    userId: string,
+    dto: UpdatePreferencesDto,
+  ): Promise<UserPreferences> {
+    const user = await this.prisma.user.update({
+      where: { id: userId },
+      data: dto,
+    });
+
+    return this.toPublicUser(user).preferences;
+  }
+
+  async getOwnData(userId: string) {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+    });
+
+    if (!user) {
+      throw new UnauthorizedException();
+    }
+
+    const [addresses, orders] = await Promise.all([
+      this.prisma.address.findMany({
+        where: { userId },
+        select: {
+          id: true,
+          label: true,
+          name: true,
+          phone: true,
+          address: true,
+          city: true,
+          state: true,
+          zipCode: true,
+          isDefault: true,
+          createdAt: true,
+          updatedAt: true,
+        },
+        orderBy: { createdAt: 'desc' },
+      }),
+      this.prisma.order.findMany({
+        where: { userId },
+        include: ORDER_INCLUDE,
+        orderBy: { createdAt: 'desc' },
+      }),
+    ]);
+
+    return {
+      user: this.toPublicUser(user),
+      addresses,
+      orders: orders.map(transformOrderListItem),
+    };
+  }
+
+  async deleteAccount(userId: string): Promise<{ message: string }> {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+    });
+
+    if (!user) {
+      throw new UnauthorizedException();
+    }
+
+    const userOrders = await this.prisma.order.findMany({
+      where: { userId },
+      select: { id: true },
+    });
+    const orderIds = userOrders.map((order) => order.id);
+
+    await this.prisma.$transaction([
+      ...(orderIds.length > 0
+        ? [
+            this.prisma.orderItem.deleteMany({
+              where: { orderId: { in: orderIds } },
+            }),
+          ]
+        : []),
+      this.prisma.order.deleteMany({ where: { userId } }),
+      this.prisma.address.deleteMany({ where: { userId } }),
+      this.prisma.review.deleteMany({ where: { userId } }),
+      this.prisma.wishlistItem.deleteMany({ where: { userId } }),
+      this.prisma.user.delete({ where: { id: userId } }),
+    ]);
+
+    return { message: 'Cuenta eliminada correctamente' };
   }
 
   async forgotPassword(dto: ForgotPasswordDto): Promise<{ message: string }> {
@@ -295,6 +395,16 @@ export class AuthService {
       avatar: user.avatar,
       role: user.role,
       status: user.status,
+      preferences: {
+        emailNotifications: user.emailNotifications,
+        promoNotifications: user.promoNotifications,
+        productNotifications: user.productNotifications,
+        cartReminders: user.cartReminders,
+        preferredLanguage: user.preferredLanguage,
+        preferredCurrency: user.preferredCurrency,
+        searchHistory: user.searchHistory,
+        publicProfile: user.publicProfile,
+      },
     };
   }
 }

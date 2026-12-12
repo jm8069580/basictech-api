@@ -86,6 +86,14 @@ model User {
   avatar    String?
   role      UserRole   @default(CUSTOMER)
   status    UserStatus @default(ACTIVE)
+  emailNotifications    Boolean @default(true)
+  promoNotifications    Boolean @default(true)
+  productNotifications  Boolean @default(false)
+  cartReminders         Boolean @default(true)
+  preferredLanguage     String  @default("es")
+  preferredCurrency     String  @default("usd")
+  searchHistory         Boolean @default(true)
+  publicProfile         Boolean @default(false)
   createdAt DateTime   @default(now())
   updatedAt DateTime   @updatedAt
 

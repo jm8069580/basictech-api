@@ -55,7 +55,10 @@ npm run start:dev  # http://localhost:3001
 | POST | `/auth/register` | Registro | Público |
 | POST | `/auth/login` | Login | Público |
 | POST | `/auth/refresh` | Renovar token | Público |
-| GET | `/auth/me` | Usuario actual | Autenticado |
+| GET | `/auth/me` | Usuario actual (incluye preferencias) | Autenticado |
+| PATCH | `/auth/me/preferences` | Actualizar preferencias del usuario | Autenticado |
+| GET | `/auth/me/download` | Descargar datos propios (usuario, direcciones, pedidos) | Autenticado |
+| DELETE | `/auth/me` | Eliminar cuenta y datos asociados | Autenticado |
 | GET | `/products` | Listado con filtros y paginación | Público |
 | POST | `/products` | Crear producto | ADMIN |
 | GET | `/products/:id` | Detalle (por slug o id) | Público |

@@ -76,6 +76,43 @@ describe('EmailService', () => {
     );
   });
 
+  it('con emailNotifications=false omite bienvenida y confirmacion, pero no el reset', async () => {
+    const service = await buildService({
+      SMTP_HOST: 'smtp.example.com',
+      SMTP_PORT: '587',
+      SMTP_USER: 'user',
+      SMTP_PASS: 'pass',
+    });
+
+    await service.sendWelcome({
+      name: 'Juan',
+      email: 'juan@example.com',
+      emailNotifications: false,
+    });
+    await service.sendOrderConfirmation({
+      orderNumber: 'BT-2026-0002',
+      customerName: 'Juan',
+      customerEmail: 'juan@example.com',
+      total: 107,
+      currency: 'usd',
+      items: [{ name: 'Laptop', quantity: 1, price: 100 }],
+      shippingAddress: 'Calle 1, Panama',
+      emailNotifications: false,
+    });
+
+    expect(sendMailMock).not.toHaveBeenCalled();
+
+    await service.sendPasswordReset(
+      'juan@example.com',
+      'http://localhost:3000/reset-password?token=abc',
+    );
+
+    expect(sendMailMock).toHaveBeenCalledTimes(1);
+    expect(sendMailMock).toHaveBeenCalledWith(
+      expect.objectContaining({ to: 'juan@example.com' }),
+    );
+  });
+
   it('con SMTP envia el enlace de restablecimiento', async () => {
     const service = await buildService({
       SMTP_HOST: 'smtp.example.com',

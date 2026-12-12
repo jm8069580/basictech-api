@@ -145,6 +145,7 @@ export class WebhookService {
             };
           }),
           shippingAddress: `${address.address}, ${address.city}, ${address.state} ${address.zipCode}`,
+          emailNotifications: user.emailNotifications,
         });
       } catch (emailError) {
         console.error('Error sending order confirmation email:', emailError);

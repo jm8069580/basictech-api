@@ -10,11 +10,13 @@ export interface OrderEmailData {
   currency: string;
   items: { name: string; quantity: number; price: number }[];
   shippingAddress: string;
+  emailNotifications?: boolean;
 }
 
 export interface WelcomeEmailData {
   name: string;
   email: string;
+  emailNotifications?: boolean;
 }
 
 function escapeHtml(value: string): string {
@@ -68,6 +70,13 @@ export class EmailService implements OnModuleInit {
   }
 
   async sendOrderConfirmation(data: OrderEmailData): Promise<void> {
+    if (data.emailNotifications === false) {
+      this.logger.log(
+        `[Email] Confirmacion de pedido omitida para ${data.customerEmail}: notificaciones por email desactivadas`,
+      );
+      return;
+    }
+
     const itemsText = data.items
       .map(
         (item) => `- ${item.name} x${item.quantity} (${item.price.toFixed(2)})`,
@@ -107,6 +116,13 @@ export class EmailService implements OnModuleInit {
   }
 
   async sendWelcome(data: WelcomeEmailData): Promise<void> {
+    if (data.emailNotifications === false) {
+      this.logger.log(
+        `[Email] Bienvenida omitida para ${data.email}: notificaciones por email desactivadas`,
+      );
+      return;
+    }
+
     await this.send({
       to: data.email,
       subject: `Bienvenido a ${this.appName}`,
@@ -115,6 +131,7 @@ export class EmailService implements OnModuleInit {
     });
   }
 
+  // Email transaccional de seguridad: se envia siempre, sin respetar el opt-out.
   async sendPasswordReset(email: string, resetUrl: string): Promise<void> {
     await this.send({
       to: email,

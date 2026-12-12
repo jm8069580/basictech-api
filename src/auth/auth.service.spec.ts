@@ -136,6 +136,7 @@ describe('AuthService', () => {
       expect(mockEmail.sendWelcome).toHaveBeenCalledWith({
         name: 'Juan Perez',
         email: 'juan@example.com',
+        emailNotifications: true,
       });
     });
 

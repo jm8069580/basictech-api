@@ -35,7 +35,7 @@ src/
 ├── app.module.ts          # ConfigModule global, Prisma y todos los módulos
 ├── prisma/                # PrismaModule y PrismaService (global)
 ├── config/                # StoreConfigModule (global) — config de tienda por .env + DB
-├── email/                 # EmailModule (global) — stub SMTP (nodemailer-ready)
+├── email/                 # EmailModule (global) — SMTP real (nodemailer); bienvenida y confirmacion de pedido respetan `emailNotifications`, el reset de contrasena no
 ├── auth/                  # AuthService/Controller, DTOs, guards, strategies JWT
 ├── products/              # ProductsService/Controller, DTOs, transformers
 ├── catalog/               # CategoriesController, BrandsController, transformers

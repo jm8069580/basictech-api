@@ -84,7 +84,11 @@ export class AuthService {
     });
 
     void this.email
-      .sendWelcome({ name: user.name, email: user.email })
+      .sendWelcome({
+        name: user.name,
+        email: user.email,
+        emailNotifications: user.emailNotifications,
+      })
       .catch((error: unknown) =>
         this.logger.error('Error enviando email de bienvenida', error),
       );

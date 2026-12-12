@@ -101,6 +101,8 @@ npm run start:dev  # http://localhost:3001
   job de seguridad con `npm audit` en modo reporte hasta cerrar la fase de seguridad.
 - **Hooks locales** (husky + lint-staged): `pre-commit` formatea/lintea lo staged;
   `pre-push` corre lint + typecheck + tests.
+- **E2E de API** (`npm run test:e2e`): flujo real de auth/config/catálogo contra la BD
+  (docker :5490); se ejecuta en local, aún no en CI (requiere servicio PostgreSQL).
 - **Dependabot**: dependencias npm y actions, revisión semanal.
 - El plan de calidad completo (criterios ISO/IEC 25010 medibles y fases) vive en el
   repo `ecommerce`, en `docs/PLAN-CALIDAD.md`.

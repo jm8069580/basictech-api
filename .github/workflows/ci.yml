@@ -52,8 +52,8 @@ jobs:
           cache: npm
       - name: Instalar dependencias
         run: npm ci
-      # No bloqueante por ahora: hay vulnerabilidades conocidas pendientes
-      # de la fase de seguridad. Pasar a bloqueante al cerrar esa fase.
-      - name: npm audit (solo reporte)
-        continue-on-error: true
+      # Bloqueante desde la Fase 3 de seguridad: el árbol no debe tener
+      # vulnerabilidades altas ni críticas. Las moderadas de tooling dev
+      # (jest/cli) se toleran hasta el próximo upgrade mayor de esas tools.
+      - name: npm audit (bloqueante, nivel high)
         run: npm audit --audit-level=high

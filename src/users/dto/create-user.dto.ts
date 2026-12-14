@@ -5,8 +5,16 @@ import {
   IsNotEmpty,
   IsOptional,
   IsString,
+  Matches,
+  MaxLength,
   MinLength,
 } from 'class-validator';
+import {
+  PASSWORD_MAX_LENGTH,
+  PASSWORD_MIN_LENGTH,
+  PASSWORD_POLICY_MESSAGE,
+  PASSWORD_STRENGTH_REGEX,
+} from '../../auth/dto/password-policy';
 
 export class CreateUserDto {
   @IsString()
@@ -22,7 +30,9 @@ export class CreateUserDto {
   phone?: string;
 
   @IsString()
-  @MinLength(6, { message: 'La contrasena debe tener al menos 6 caracteres' })
+  @MinLength(PASSWORD_MIN_LENGTH, { message: PASSWORD_POLICY_MESSAGE })
+  @MaxLength(PASSWORD_MAX_LENGTH, { message: PASSWORD_POLICY_MESSAGE })
+  @Matches(PASSWORD_STRENGTH_REGEX, { message: PASSWORD_POLICY_MESSAGE })
   password: string;
 
   @IsOptional()

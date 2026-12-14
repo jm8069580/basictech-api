@@ -6,6 +6,9 @@ import { AppModule } from './../src/app.module';
 
 // E2E contra la BD local de desarrollo (docker :5490): cada test crea
 // usuarios desechables y los elimina al final (DELETE /auth/me).
+// El rate limiting se apaga solo en este entorno de prueba: la suite
+// corre secuencial desde una sola IP y superaría el límite de auth.
+process.env.DISABLE_THROTTLING = 'true';
 jest.setTimeout(30_000);
 
 interface RegisteredUser {
@@ -25,9 +28,11 @@ describe('App (e2e)', () => {
     }).compile();
 
     app = moduleFixture.createNestApplication();
+    // Mismo pipe que en main.ts (producción).
     app.useGlobalPipes(
       new ValidationPipe({
         whitelist: true,
+        forbidNonWhitelisted: true,
         transform: true,
       }),
     );
@@ -132,6 +137,37 @@ describe('App (e2e)', () => {
       } finally {
         await deleteMe(user.token);
       }
+    });
+
+    it('rechaza el registro con contraseña débil (400, política Fase 3)', async () => {
+      for (const weak of [
+        'corta1',
+        'minuscula123',
+        'MAYUSCULA123',
+        'SinNumero',
+      ]) {
+        counter += 1;
+        const email = `e2e-${Date.now()}-${counter}@test.local`;
+        const res = await request(app.getHttpServer())
+          .post('/auth/register')
+          .send({ name: 'E2E User', email, password: weak })
+          .expect(400);
+        expect(JSON.stringify(res.body)).toContain('al menos 8 caracteres');
+      }
+    });
+
+    it('rechaza campos no permitidos en el registro (400)', async () => {
+      counter += 1;
+      const email = `e2e-${Date.now()}-${counter}@test.local`;
+      await request(app.getHttpServer())
+        .post('/auth/register')
+        .send({
+          name: 'E2E User',
+          email,
+          password: 'E2ePass123!',
+          role: 'admin',
+        })
+        .expect(400);
     });
 
     it('rechaza login con contraseña incorrecta (401) y acepta la correcta', async () => {

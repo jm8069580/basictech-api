@@ -20,6 +20,7 @@ Backend **NestJS** e-commerce base/template. Diseñado para ser **reutilizable**
 - **Reviews**: reseñas de productos con rating 1-5 + summary (promedio + distribución).
 - **Email**: stub SMTP listo para nodemailer (order confirmation, welcome, password reset).
 - **StoreConfig**: configuración de tienda por `.env` + tabla `store_config` (runtime).
+- **Seguridad (Fase 3)**: headers Helmet, CORS restringido por `CORS_ORIGINS`/`APP_URL`, rate limiting global (100 req/min) y en auth (10/min; 5/min en forgot/reset), contraseña fuerte (≥8, mayúscula, minúscula, dígito, máx. 72) al crear/cambiar contraseñas, DTOs con `forbidNonWhitelisted`, y `npm audit` de nivel high **bloqueante** en CI (0 altas/críticas; quedan moderadas de tooling dev).
 
 ## Requisitos
 
@@ -98,7 +99,8 @@ npm run start:dev  # http://localhost:3001
 
 - **CI** (`.github/workflows/ci.yml`): en cada push/PR a `master` — `format:check`,
   `lint:check`, `typecheck`, `test:cov` (umbral de cobertura sobre services) y `build`;
-  job de seguridad con `npm audit` en modo reporte hasta cerrar la fase de seguridad.
+  job de seguridad **bloqueante** con `npm audit --audit-level=high` (desde la
+  Fase 3, 14/12/2026: 0 vulnerabilidades altas/críticas).
 - **Hooks locales** (husky + lint-staged): `pre-commit` formatea/lintea lo staged;
   `pre-push` corre lint + typecheck + tests.
 - **E2E de API** (`npm run test:e2e`): flujo real de auth/config/catálogo contra la BD

@@ -31,7 +31,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ```
 src/
-├── main.ts                # Bootstrap, puerto desde .env (PORT=3001), rawBody (webhook)
+├── main.ts                # Bootstrap, puerto desde .env (PORT=3001), rawBody (webhook), Helmet + CORS restringido
 ├── app.module.ts          # ConfigModule global, Prisma y todos los módulos
 ├── prisma/                # PrismaModule y PrismaService (global)
 ├── config/                # StoreConfigModule (global) — config de tienda por .env + DB
@@ -65,6 +65,7 @@ Los parámetros se leen de `.env` primero, luego de la tabla `store_config` (key
 | freeShippingThreshold | `FREE_SHIPPING_THRESHOLD` | 200 | Subtotal mínimo para envío gratis |
 | taxRate | `TAX_RATE` | 0.07 | Tasa de impuesto (0.07 = 7% ITBMS Panamá) |
 | cloudinaryFolder | `CLOUDINARY_FOLDER` | basictech/products | Folder de Cloudinary |
+| CORS_ORIGINS | `CORS_ORIGINS` | (APP_URL o localhost:3000) | Orígenes CORS permitidos, CSV. Nunca `*` en producción |
 
 Las tarifas de envío se configuran en la tabla `shipping_rates`.
 
@@ -74,6 +75,7 @@ Las tarifas de envío se configuran en la tabla `shipping_rates`.
 - **Transformers**: respuestas con la misma forma que espera el frontend.
 - **Auth**: rutas protegidas por defecto (guard global JWT); `@Public()` para públicas, `@Roles('ADMIN')` para restringir.
 - **Errores**: HTTP exceptions de Nest (401/403/404/409), mensajes en español.
+- **Seguridad**: Helmet en `main.ts`; CORS desde `CORS_ORIGINS`/`APP_URL` (`src/config/cors.ts`, nunca `*` por defecto); `ValidationPipe` con `whitelist` + `forbidNonWhitelisted`; throttler global 100 req/min (`DISABLE_THROTTLING=true` lo apaga solo en dev/test) y `@Throttle` 10/min en register/login/refresh, 5/min en forgot/reset-password; contraseña fuerte (≥8, mayúscula, minúscula, dígito, máx. 72 — `src/auth/dto/password-policy.ts`) en register/reset/change y alta de usuarios admin, **no** en login (cuentas previas como el seed admin deben poder ingresar). El `overrides` de `effect` en `package.json` fuerza la versión parcheada porque `@prisma/config` fija la vulnerable.
 - **Seed**: `SEED_PROFILE=basictech npm run db:seed` (core + profile).
 
 ## Configuración

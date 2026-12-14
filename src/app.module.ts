@@ -1,5 +1,7 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
+import { APP_GUARD } from '@nestjs/core';
+import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { AddressesModule } from './addresses/addresses.module';
 import { AdminModule } from './admin/admin.module';
 import { AppController } from './app.controller';
@@ -22,6 +24,14 @@ import { WishlistModule } from './wishlist/wishlist.module';
 @Module({
   imports: [
     ConfigModule.forRoot({ isGlobal: true, envFilePath: '.env' }),
+    // Rate limiting global: 100 req/min por IP. Los endpoints sensibles
+    // de auth tienen un límite más estricto con @Throttle (ver controller).
+    // DISABLE_THROTTLING=true lo apaga (solo desarrollo/pruebas locales:
+    // el e2e secuencial corre desde una sola IP y chocaría con el límite).
+    ThrottlerModule.forRoot({
+      throttlers: [{ ttl: 60_000, limit: 100 }],
+      skipIf: () => process.env.DISABLE_THROTTLING === 'true',
+    }),
     PrismaModule,
     StoreConfigModule,
     EmailModule,
@@ -40,6 +50,12 @@ import { WishlistModule } from './wishlist/wishlist.module';
     ReviewsModule,
   ],
   controllers: [AppController],
-  providers: [AppService],
+  providers: [
+    AppService,
+    {
+      provide: APP_GUARD,
+      useClass: ThrottlerGuard,
+    },
+  ],
 })
 export class AppModule {}

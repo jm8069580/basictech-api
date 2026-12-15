@@ -35,12 +35,17 @@ npm install
 cp .env.example .env
 # Editar DATABASE_URL, JWT_SECRET, APP_NAME, CURRENCY, etc.
 
-# Iniciar DB con Docker
+# Iniciar DB (PostgreSQL :5490) y Mailpit (SMTP local :1025, UI :8025) con Docker
 docker-compose up -d
 
 # Sembrar datos iniciales
 SEED_PROFILE=basictech npm run db:seed
 ```
+
+Los emails de desarrollo se capturan en Mailpit (http://localhost:8025)
+vía las variables `SMTP_*` del `.env` (ver `.env.example`); no se envía
+correo real. El e2e `test/checkout-webhook.e2e-spec.ts` valida el flujo
+webhook → orden → email contra Mailpit.
 
 ## Desarrollo
 

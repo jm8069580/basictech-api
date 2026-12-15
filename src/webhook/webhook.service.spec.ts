@@ -47,6 +47,7 @@ describe('WebhookService', () => {
     order: {
       create: jest.fn(),
       count: jest.fn(),
+      findFirst: jest.fn(),
     },
   };
 
@@ -105,6 +106,7 @@ describe('WebhookService', () => {
       { id: 'prod-1', name: 'Laptop', price: 50 },
     ]);
     mockPrisma.product.update.mockResolvedValue({});
+    mockPrisma.order.findFirst.mockResolvedValue(null);
     mockPrisma.order.count.mockResolvedValue(7);
     mockPrisma.order.create.mockResolvedValue({
       id: 'order-1',
@@ -237,6 +239,25 @@ describe('WebhookService', () => {
         emailNotifications: true,
       }),
     );
+  });
+
+  it('ignora el evento si la orden ya existe para la sesion (idempotencia)', async () => {
+    mockPrisma.order.findFirst.mockResolvedValue({ id: 'order-ya-creada' });
+    mockConstructEvent.mockReturnValue({
+      id: 'evt_1',
+      type: 'checkout.session.completed',
+      data: { object: session },
+    });
+
+    await service.handleEvent(Buffer.from('{}'), 'sig');
+
+    expect(mockPrisma.order.findFirst).toHaveBeenCalledWith({
+      where: { stripeSessionId: 'cs_test_1' },
+      select: { id: true },
+    });
+    expect(mockPrisma.order.create).not.toHaveBeenCalled();
+    expect(mockPrisma.product.update).not.toHaveBeenCalled();
+    expect(mockEmail.sendOrderConfirmation).not.toHaveBeenCalled();
   });
 
   it('pasa emailNotifications=false al email si el usuario lo desactivo', async () => {

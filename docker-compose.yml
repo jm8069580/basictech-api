@@ -12,5 +12,16 @@ services:
     volumes:
       - basictech-postgres-data:/var/lib/postgresql/data
 
+  # SMTP local de desarrollo (Fase 4): captura los emails enviados por la
+  # API sin enviar correo real. SMTP en localhost:1025, UI/API en
+  # http://localhost:8025. Valores listos en .env.example.
+  mailpit:
+    image: axllent/mailpit:latest
+    container_name: basictech-mailpit
+    restart: unless-stopped
+    ports:
+      - "1025:1025"
+      - "8025:8025"
+
 volumes:
   basictech-postgres-data:

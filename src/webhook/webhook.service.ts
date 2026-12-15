@@ -57,6 +57,22 @@ export class WebhookService {
       ? (JSON.parse(itemsData) as { id: string; qty: number }[])
       : [];
 
+    // Idempotencia (Fase 4): Stripe puede reenviar el mismo evento; si la
+    // orden ya existe para esta sesion no se duplica orden ni stock.
+    if (session.id) {
+      const existing = await this.prisma.order.findFirst({
+        where: { stripeSessionId: session.id },
+        select: { id: true },
+      });
+      if (existing) {
+        console.log(
+          'Webhook checkout.session.completed duplicado ignorado (orden ya creada):',
+          session.id,
+        );
+        return;
+      }
+    }
+
     try {
       const user = await this.prisma.user.findUnique({
         where: { id: userId },

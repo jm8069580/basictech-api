@@ -2,6 +2,7 @@ import {
   BadRequestException,
   Controller,
   Headers,
+  HttpCode,
   Post,
   Req,
 } from '@nestjs/common';
@@ -15,6 +16,7 @@ export class WebhookController {
   constructor(private readonly webhookService: WebhookService) {}
 
   @Public()
+  @HttpCode(200)
   @Post('stripe')
   async stripe(
     @Req() req: RawBodyRequest<Request>,

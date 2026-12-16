@@ -20,6 +20,8 @@ import { UploadModule } from './upload/upload.module';
 import { UsersModule } from './users/users.module';
 import { WebhookModule } from './webhook/webhook.module';
 import { WishlistModule } from './wishlist/wishlist.module';
+import { JsonLoggerService } from './common/json-logger.service';
+import { HealthModule } from './health/health.module';
 
 @Module({
   imports: [
@@ -48,10 +50,12 @@ import { WishlistModule } from './wishlist/wishlist.module';
     CouponsModule,
     WishlistModule,
     ReviewsModule,
+    HealthModule,
   ],
   controllers: [AppController],
   providers: [
     AppService,
+    JsonLoggerService,
     {
       provide: APP_GUARD,
       useClass: ThrottlerGuard,

@@ -1,12 +1,34 @@
 import { ValidationPipe } from '@nestjs/common';
-import { NestFactory } from '@nestjs/core';
+import { HttpAdapterHost, NestFactory } from '@nestjs/core';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
+import * as Sentry from '@sentry/node';
 import helmet from 'helmet';
 import { AppModule } from './app.module';
+import { JsonLoggerService } from './common/json-logger.service';
 import { parseCorsOrigins } from './config/cors';
+import { SentryExceptionFilter } from './common/sentry-exception.filter';
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule, { rawBody: true });
+  const sentryDsn = process.env.SENTRY_DSN;
+  if (sentryDsn) {
+    Sentry.init({
+      dsn: sentryDsn,
+      environment: process.env.SENTRY_ENVIRONMENT ?? process.env.NODE_ENV,
+      tracesSampleRate: Number(process.env.SENTRY_TRACES_SAMPLE_RATE ?? '0'),
+    });
+  }
+
+  const app = await NestFactory.create(AppModule, {
+    rawBody: true,
+    bufferLogs: true,
+  });
+
+  // JSON estructurado en producción (NODE_ENV=production), legible en dev.
+  app.useLogger(app.get(JsonLoggerService));
+
+  // Reporta errores 5xx/no-controlados a Sentry cuando SENTRY_DSN está definido.
+  const { httpAdapter } = app.get(HttpAdapterHost);
+  app.useGlobalFilters(new SentryExceptionFilter(httpAdapter));
 
   // Headers de seguridad (X-Content-Type-Options, X-Frame-Options, HSTS,
   // quita X-Powered-By, etc.). La CSP permite los assets inline que

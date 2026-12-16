@@ -3,6 +3,7 @@ import {
   Controller,
   Headers,
   HttpCode,
+  Logger,
   Post,
   Req,
 } from '@nestjs/common';
@@ -13,6 +14,8 @@ import { WebhookService } from './webhook.service';
 
 @Controller('webhook')
 export class WebhookController {
+  private readonly logger = new Logger(WebhookController.name);
+
   constructor(private readonly webhookService: WebhookService) {}
 
   @Public()
@@ -31,7 +34,8 @@ export class WebhookController {
     try {
       await this.webhookService.handleEvent(rawBody, signature);
     } catch (error) {
-      console.error('Webhook signature verification failed:', error);
+      const message = error instanceof Error ? error.message : String(error);
+      this.logger.warn(`Webhook signature verification failed: ${message}`);
       throw new BadRequestException('Invalid signature');
     }
 

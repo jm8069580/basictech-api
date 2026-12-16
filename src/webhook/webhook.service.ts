@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import Stripe from 'stripe';
 import { EmailService } from '../email/email.service';
@@ -7,6 +7,7 @@ import { StoreConfigService } from '../config/store-config.service';
 
 @Injectable()
 export class WebhookService {
+  private readonly logger = new Logger(WebhookService.name);
   private readonly stripe: Stripe;
 
   constructor(
@@ -48,7 +49,9 @@ export class WebhookService {
     const userId = session.metadata?.userId;
 
     if (!userId) {
-      console.error('No userId in session metadata');
+      this.logger.error(
+        'No userId in session metadata for checkout.session.completed',
+      );
       return;
     }
 
@@ -65,9 +68,8 @@ export class WebhookService {
         select: { id: true },
       });
       if (existing) {
-        console.log(
-          'Webhook checkout.session.completed duplicado ignorado (orden ya creada):',
-          session.id,
+        this.logger.log(
+          `Webhook checkout.session.completed duplicado ignorado (orden ya creada): ${session.id}`,
         );
         return;
       }
@@ -79,7 +81,7 @@ export class WebhookService {
       });
 
       if (!user) {
-        console.error('User not found:', userId);
+        this.logger.error(`User not found: ${userId}`);
         return;
       }
 
@@ -142,7 +144,9 @@ export class WebhookService {
         });
       }
 
-      console.log('Order created:', order.orderNumber);
+      this.logger.log(
+        `Order created: ${order.orderNumber} (session ${session.id})`,
+      );
 
       try {
         const settings = await this.storeConfig.getAll();
@@ -164,10 +168,15 @@ export class WebhookService {
           emailNotifications: user.emailNotifications,
         });
       } catch (emailError) {
-        console.error('Error sending order confirmation email:', emailError);
+        const message =
+          emailError instanceof Error ? emailError.message : String(emailError);
+        this.logger.error(`Error sending order confirmation email: ${message}`);
       }
     } catch (error) {
-      console.error('Error processing order:', error);
+      const message = error instanceof Error ? error.message : String(error);
+      this.logger.error(
+        `Error processing checkout.session.completed: ${message}`,
+      );
     }
   }
 

@@ -6,7 +6,7 @@ Backend **NestJS** e-commerce base/template. Diseñado para ser **reutilizable**
 
 ## Características
 
-- **Auth JWT**: register, login, refresh, me. Guards `@Public()`, `@Roles()`, `@CurrentUser()`.
+- **Auth JWT**: register, login, refresh, me (+ preferencias, descarga y eliminación de cuenta), forgot/reset/change-password. Guards `@Public()`, `@Roles()`, `@CurrentUser()`.
 - **Products**: CRUD + filtros (categoría, marca, precio, sort, búsqueda) + paginación.
 - **Catalog**: categories y brands.
 - **Addresses**: CRUD del usuario autenticado.
@@ -18,7 +18,7 @@ Backend **NestJS** e-commerce base/template. Diseñado para ser **reutilizable**
 - **Coupons**: CRUD + validación (PERCENTAGE/FIXED, minSubtotal, maxDiscount, vencimiento, límite de uso).
 - **Wishlist**: favoritos del usuario.
 - **Reviews**: reseñas de productos con rating 1-5 + summary (promedio + distribución).
-- **Email**: stub SMTP listo para nodemailer (order confirmation, welcome, password reset).
+- **Email**: SMTP real con nodemailer (welcome, confirmación de pedido y reset de contraseña); bienvenida y confirmación respetan `emailNotifications`, el reset no. En desarrollo se captura en Mailpit (`docker-compose`, UI en :8025) sin enviar correo real.
 - **StoreConfig**: configuración de tienda por `.env` + tabla `store_config` (runtime).
 - **Seguridad (Fase 3)**: headers Helmet, CORS restringido por `CORS_ORIGINS`/`APP_URL`, rate limiting global (100 req/min) y en auth (10/min; 5/min en forgot/reset), contraseña fuerte (≥8, mayúscula, minúscula, dígito, máx. 72) al crear/cambiar contraseñas, DTOs con `forbidNonWhitelisted`, y `npm audit` de nivel high **bloqueante** en CI (0 altas/críticas; quedan moderadas de tooling dev).
 
@@ -73,7 +73,7 @@ npm run start:dev  # http://localhost:3001
 | GET/POST | `/brands` | Marcas | Público/ADMIN |
 | GET/POST/PUT/DELETE | `/addresses` | Direcciones del usuario | Autenticado |
 | GET/POST | `/orders` | Pedidos | Autenticado |
-| GET/PUT | `/orders/:id` | Detalle / estado | Autenticado/ADMIN |
+| GET/PUT | `/orders/:id` | Detalle (propia o ADMIN) / cambio de estado (ADMIN) | Autenticado/ADMIN |
 | POST | `/checkout` | Sesión de Stripe | Autenticado |
 | POST | `/webhook/stripe` | Webhook de Stripe | Público |
 | POST/DELETE | `/upload` | Imágenes Cloudinary | ADMIN |
@@ -83,7 +83,8 @@ npm run start:dev  # http://localhost:3001
 | GET/POST/PATCH/DELETE | `/coupons` | CRUD cupones | ADMIN |
 | GET | `/coupons/validate` | Validar cupón | Público |
 | GET/POST/DELETE | `/wishlist` | Wishlist del usuario | Autenticado |
-| GET/POST/PATCH/DELETE | `/reviews` | Reseñas de productos | Público/Autenticado |
+| GET/POST/PATCH/DELETE | `/reviews/product/:productId` | Reseñas de productos (gestión: propia) | Público/Autenticado |
+| GET | `/reviews/product/:productId/summary` | Promedio y distribución de reseñas | Público |
 
 ## Scripts
 
@@ -108,8 +109,10 @@ npm run start:dev  # http://localhost:3001
   Fase 3, 14/12/2026: 0 vulnerabilidades altas/críticas).
 - **Hooks locales** (husky + lint-staged): `pre-commit` formatea/lintea lo staged;
   `pre-push` corre lint + typecheck + tests.
-- **E2E de API** (`npm run test:e2e`): flujo real de auth/config/catálogo contra la BD
-  (docker :5490); se ejecuta en local, aún no en CI (requiere servicio PostgreSQL).
+- **E2E de API** (`npm run test:e2e`): 20 tests con flujo real contra la BD
+  (docker :5490) — auth/config/catálogo y, desde la Fase 4 (14/12/2026), checkout →
+  webhook firmado (válido/inválido/idempotente) → orden + stock + email en Mailpit;
+  se ejecuta en local, aún no en CI (requiere servicio PostgreSQL).
 - **Dependabot**: dependencias npm y actions, revisión semanal.
 - El plan de calidad completo (criterios ISO/IEC 25010 medibles y fases) vive en el
   repo `ecommerce`, en `docs/PLAN-CALIDAD.md`.
@@ -118,3 +121,4 @@ npm run start:dev  # http://localhost:3001
 
 - [TEMPLATE.md](./TEMPLATE.md) — Guía para derivar un nuevo cliente.
 - [CLAUDE.md](./CLAUDE.md) — Detalle de arquitectura y convenciones.
+- Frontend y plan de calidad: [`../ecommerce/README.md`](../ecommerce/README.md), [`../ecommerce/docs/PRD.md`](../ecommerce/docs/PRD.md) y [`../ecommerce/docs/PAGES.md`](../ecommerce/docs/PAGES.md).

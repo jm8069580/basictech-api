@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 **basictech-api** es el backend **NestJS** e-commerce base/template. Funciona como **core reutilizable** para derivar tiendas de distintos rubros sin empezar de 0.
 
-- Frontend que lo consume: `../../react/ecommerce` (Next.js 16).
+- Frontend que lo consume: `../ecommerce` (Next.js 16).
 - Modelo de datos: Prisma + PostgreSQL (`basictech_shop`, puerto 5490).
 - Auth: **JWT** (access 15m + refresh 7d).
 - **Parametrizable por cliente** vía `.env` y tabla `store_config` (moneda, país, envío, prefijo de orden, tax, etc.).

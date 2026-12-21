@@ -117,6 +117,11 @@ npm run start:dev  # http://localhost:3001
 - El plan de calidad completo (criterios ISO/IEC 25010 medibles y fases) vive en el
   repo `ecommerce`, en `docs/PLAN-CALIDAD.md`.
 
+## Producción
+
+- Despliegue: frontend en Vercel, API Docker en Render + Render Postgres y Cloudinary para imágenes. Guía completa de variables y pasos en [`../ecommerce/docs/DEPLOY.md`](../ecommerce/docs/DEPLOY.md).
+- Plantilla local de variables para Render: `.env.render` (ignorada por git). El contenedor aplica migraciones al arrancar (`npx prisma migrate deploy && node dist/main`) y expone `GET /health`.
+
 ## Documentación
 
 - [TEMPLATE.md](./TEMPLATE.md) — Guía para derivar un nuevo cliente.

@@ -27,3 +27,6 @@ yarn-debug.log*
 
 # Cobertura de tests (generada por test:cov)
 coverage/
+# Otros archivos de entorno (Render/producción local)
+.env.*
+!.env.example

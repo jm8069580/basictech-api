@@ -36,4 +36,6 @@ COPY --from=build /app/package.json ./package.json
 USER app
 EXPOSE 3001
 # Aplica migraciones y arranca la API. Requiere DATABASE_URL en el entorno.
-CMD ["sh", "-c", "npx prisma migrate deploy && node dist/main"]
+# Si existe DIRECT_URL (Neon: conexión directa sin pooler), las migraciones
+# usan esa URL; el runtime sigue usando DATABASE_URL (pooled).
+CMD ["sh", "-c", "DATABASE_URL=\"${DIRECT_URL:-$DATABASE_URL}\" npx prisma migrate deploy && node dist/main"]

@@ -17,7 +17,7 @@ export class WebhookService {
     private readonly email: EmailService,
   ) {
     this.stripe = new Stripe(
-      this.config.get<string>('STRIPE_SECRET_KEY') ?? 'sk_test_placeholder',
+      this.config.get<string>('STRIPE_SECRET_KEY') || 'sk_test_placeholder',
       {
         apiVersion: '2025-12-15.clover',
         typescript: true,

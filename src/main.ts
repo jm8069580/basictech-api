@@ -1,5 +1,6 @@
 import { ValidationPipe } from '@nestjs/common';
 import { HttpAdapterHost, NestFactory } from '@nestjs/core';
+import type { NestExpressApplication } from '@nestjs/platform-express';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import * as Sentry from '@sentry/node';
 import helmet from 'helmet';
@@ -18,10 +19,15 @@ async function bootstrap() {
     });
   }
 
-  const app = await NestFactory.create(AppModule, {
+  const app = await NestFactory.create<NestExpressApplication>(AppModule, {
     rawBody: true,
     bufferLogs: true,
   });
+
+  // Detrás del proxy de Render (y similares, un salto): confiar en el primer
+  // salto para que `req.ip` sea la IP real del cliente. Sin esto el throttler
+  // ve la IP del proxy y todos los clientes comparten el límite de 100 req/min.
+  app.set('trust proxy', 1);
 
   // JSON estructurado en producción (NODE_ENV=production), legible en dev.
   app.useLogger(app.get(JsonLoggerService));
@@ -74,7 +80,7 @@ async function bootstrap() {
   const document = SwaggerModule.createDocument(app, config);
   SwaggerModule.setup('docs', app, document);
 
-  // 0.0.0.0 para funcionar detrás del proxy del PaaS (Railway/Render/Docker).
+  // 0.0.0.0 y PORT inyectado por la plataforma (Render/Railway/Docker).
   await app.listen(process.env.PORT ?? 3000, '0.0.0.0');
 }
 void bootstrap();

@@ -119,8 +119,9 @@ npm run start:dev  # http://localhost:3001
 
 ## Producción
 
-- Despliegue: frontend en Vercel, API Docker en Railway, PostgreSQL en Neon (pooled + directa) y Cloudinary para imágenes. Guía completa de variables y pasos en [`../ecommerce/docs/DEPLOY.md`](../ecommerce/docs/DEPLOY.md).
-- Plantilla local de variables para Railway: `.env.railway` (ignorada por git). El contenedor aplica migraciones al arrancar (`npx prisma migrate deploy` con `DIRECT_URL` si existe, o `DATABASE_URL`) y expone `GET /health`.
+- Despliegue: frontend en Vercel, API Docker en Render, PostgreSQL en Neon (pooled + directa) y Cloudinary para imágenes. Guía completa de variables y pasos en [`../ecommerce/docs/DEPLOY.md`](../ecommerce/docs/DEPLOY.md).
+- Plantilla local de variables para Render: `.env.render` (ignorada por git). El contenedor aplica migraciones al arrancar (`npx prisma migrate deploy` con `DIRECT_URL` si existe, o `DATABASE_URL`) y expone `GET /health`.
+- `main.ts` confía en el primer salto del proxy (`trust proxy = 1`) para que el rate limiting use la IP real del cliente detrás de Render.
 
 ## Documentación
 

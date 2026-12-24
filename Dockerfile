@@ -2,7 +2,9 @@
 FROM node:22-alpine AS deps
 WORKDIR /app
 COPY package.json package-lock.json ./
-RUN npm ci
+# --ignore-scripts: el postinstall (prisma generate) necesita prisma/,
+# que se copia despues; se genera explicitamente mas abajo.
+RUN npm ci --ignore-scripts
 
 # --- build ---
 FROM node:22-alpine AS build
@@ -16,7 +18,7 @@ RUN npm run build
 FROM node:22-alpine AS prod-deps
 WORKDIR /app
 COPY package.json package-lock.json ./
-RUN npm ci --omit=dev
+RUN npm ci --omit=dev --ignore-scripts
 COPY prisma ./prisma
 COPY prisma.config.ts ./prisma.config.ts
 RUN npx prisma generate
